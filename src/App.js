@@ -1,8 +1,7 @@
-import { useEffect, useState, useContext } from "react";
+import { useState } from "react";
 import { faker } from "@faker-js/faker";
-import { createContext } from "react";
-
-const postsContext = createContext();
+import { PostsContext, usePosts } from "./postsContext"
+import ModeButton from "./button";
 
 function createRandomPost() {
   return {
@@ -12,58 +11,22 @@ function createRandomPost() {
 }
 
 function App() {
-  const [posts, setPosts] = useState(() =>
-    Array.from({ length: 30 }, () => createRandomPost())
-  );
-  const [searchQuery, setSearchQuery] = useState("");
-  const [isFakeDark, setIsFakeDark] = useState(false);
-
-  // Derived state. These are the posts that will actually be displayed
-  const searchedPosts =
-    searchQuery.length > 0
-      ? posts.filter((post) =>
-          `${post.title} ${post.body}`
-            .toLowerCase()
-            .includes(searchQuery.toLowerCase())
-        )
-      : posts;
-
-  function handleAddPost(post) {
-    setPosts((posts) => [post, ...posts]);
-  }
-
-  function handleClearPosts() {
-    setPosts([]);
-  }
-
-  // Whenever `isFakeDark` changes, we toggle the `fake-dark-mode` class on the HTML element (see in "Elements" dev tool).
-  useEffect(
-    function () {
-      document.documentElement.classList.toggle("fake-dark-mode");
-    },
-    [isFakeDark]
-  );
 
   return (
     <section>
-      <button
-        onClick={() => setIsFakeDark((isFakeDark) => !isFakeDark)}
-        className="btn-fake-dark-mode"
-      >
-        {isFakeDark ? "☀️" : "🌙"}
-      </button>
-
-      <postsContext.Provider value={{ searchedPosts, searchQuery, handleAddPost, setSearchQuery }}>
-        <Header onClearPosts={handleClearPosts}/>
+      <ModeButton/>
+      <PostsContext>
+        <Header/>
         <Main/>
         <Archive/>
         <Footer />
-      </postsContext.Provider>
+      </PostsContext>
     </section>
   );
 }
 
-function Header({ onClearPosts}) {
+function Header() {
+  const { handleClearPosts } = usePosts()
   return (
     <header>
       <h1>
@@ -72,14 +35,14 @@ function Header({ onClearPosts}) {
       <div>
         <Results/>
         <SearchPosts/>
-        <button onClick={onClearPosts}>Clear posts</button>
+        <button onClick={handleClearPosts}>Clear posts</button>
       </div>
     </header>
   );
 }
 
 function SearchPosts() {
-  const { searchQuery, setSearchQuery } = useContext(postsContext)
+  const { searchQuery, setSearchQuery } = usePosts()
   return (
     <input
       value={searchQuery}
@@ -90,7 +53,7 @@ function SearchPosts() {
 }
 
 function Results() {
-  const { searchedPosts }= useContext(postsContext)
+  const { searchedPosts }= usePosts()
   return <p>🚀 {searchedPosts.length} atomic posts found</p>;
 }
 
@@ -112,7 +75,7 @@ function Posts() {
 }
 
 function FormAddPost() {
-  const { handleAddPost } = useContext(postsContext)
+  const { handleAddPost } = usePosts()
 
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -143,7 +106,7 @@ function FormAddPost() {
 }
 
 function List() {
-  const { searchedPosts } = useContext(postsContext)
+  const { searchedPosts } = usePosts()
 
   return (
     <ul>
@@ -158,7 +121,7 @@ function List() {
 }
 
 function Archive() {
-  const { handleAddPost } = useContext(postsContext)
+  const { handleAddPost } = usePosts()
 
   // Here we don't need the setter function. We're only using state to store these posts because the callback function passed into useState (which generates the posts) is only called once, on the initial render. So we use this trick as an optimization technique, because if we just used a regular variable, these posts would be re-created on every render. We could also move the posts outside the components, but I wanted to show you this trick 😉
   const [posts] = useState(() =>
